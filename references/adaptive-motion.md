@@ -1,6 +1,6 @@
 # 素材驱动的动效选型
 
-用户把动效交给 CutStation 判断时，新建 `full`、`preview` 或 `edit` 台账加 `--features adaptive_motion`，与已选引擎特性合用。接续已有项目时运行 `revise --from-stage motion_sound_plan --adaptive-motion --reason '用户本轮要求使用适合的动效'`，保留定稿及其保护记录。只处理文案、字幕、配音、字体或导出时用对应局部路线。用户点名的效果、保护区间、阅读与声音要求按本期指令执行。
+用户把动效交给 Cut-Station 判断时，新建 `full`、`preview` 或 `edit` 台账加 `--features adaptive_motion`，与已选引擎特性合用。接续已有项目时运行 `revise --from-stage motion_sound_plan --adaptive-motion --reason '用户本轮要求使用适合的动效'`，保留定稿及其保护记录。只处理文案、字幕、配音、字体或导出时用对应局部路线。用户点名的效果、保护区间、阅读与声音要求按本期指令执行。
 
 ## 选型顺序
 
