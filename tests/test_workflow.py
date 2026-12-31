@@ -361,7 +361,8 @@ class GateTests(unittest.TestCase):
         self.call("revise", "--from-stage", "motion_sound_plan", "--adaptive-motion", "--reason", "当前用户要求")
         for stage in ("motion_sound_plan", "review"):
             packets = self.call("plan", "--stage", stage)["packets"]
-            self.assertTrue(any(p["path"].endswith("/adaptive-motion.md") for p in packets))
+            self.assertIn(guard.ROOT / "references" / "adaptive-motion.md",
+                          [Path(p["path"]) for p in packets])
 
     def test_adaptive_motion_plan_checks_both_channels_and_implemented_cards(self):
         self.quality_fixture(mode="preview", collect=False, render=False)
