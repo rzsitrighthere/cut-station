@@ -1,4 +1,4 @@
-// Frame-driven Canvas implementation extracted from the CutStation motion preview.
+// Frame-driven Canvas implementation extracted from the Cut-Station motion preview.
 const W = 960;
 const H = 540;
 const PI = Math.PI;
@@ -240,7 +240,7 @@ function coverRect(width, height, boxWidth, boxHeight) {
 export function createMgMotion({id, preset = 'paper', duration, content = {}, style = {}, canvasFactory = defaultCanvas} = {}) {
   const effect = resolveMgEffect(id);
   const presetId = resolveMgPreset(preset);
-  if (!effect || !presetId) throw new RangeError('Use a known CutStation MG effect and preset');
+  if (!effect || !presetId) throw new RangeError('Use a known Cut-Station MG effect and preset');
   const nominalDuration = MG_EFFECTS[effect].duration;
   const seconds = duration ?? nominalDuration;
   numberIn(seconds, .001, Number.MAX_SAFE_INTEGER, 'duration');
