@@ -6,7 +6,7 @@ metadata:
   version: "0.1.0-rc.2"
 ---
 
-# Xiaocaie Cut Station · 小菜蛾剪辑工坊
+# Cut-Station
 
 Turn real footage and a clear brief into an editable, reviewable video. This is an agent workflow with local helpers, not a bundled editor or a guarantee of identical output across models.
 
