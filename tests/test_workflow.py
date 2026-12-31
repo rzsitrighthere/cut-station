@@ -132,6 +132,40 @@ class GateTests(unittest.TestCase):
         self.call("run", "--stage", "intake", "--", sys.executable, "-c", f"open({str(marker)!r},'w').write('bad')", expected=1)
         self.assertFalse(marker.exists())
 
+    def test_tutorial_subtitles_keeps_source_review_and_requires_captions(self):
+        self.state_file = self.root / "tutorial.json"
+        self.call("init", "--mode", "tutorial_subtitles", "--voice", "none", "--subtitles", "none", expected=1)
+        self.assertFalse(self.state_file.exists())
+        self.call("init", "--mode", "tutorial_subtitles", "--voice", "none")
+        self.assertEqual(self.state()["route"], ["intake", "inventory", "script", "srt", "delivery"])
+        self.finish("intake")
+        with self.assertRaisesRegex(ValueError, "inventory"):
+            guard.prerequisites(self.state(), "srt", self.manifest)
+        self.finish("inventory")
+        self.finish("script")
+        captions = self.root / "tutorial.srt"
+        captions.write_text("1\n00:00:00,000 --> 00:00:02,000\n先打开项目\n", encoding="utf-8")
+        self.finish("srt", [{"role": "srt", "path": str(captions)}])
+        self.finish("delivery")
+        self.state_file = self.root / "existing.json"
+        self.call("init", "--mode", "subtitles", "--voice", "existing")
+        self.assertEqual(self.state()["route"], ["intake", "srt", "delivery"])
+
+    def test_brace_exclusion_is_opt_in_and_scoped_to_the_effect(self):
+        self.quality_fixture(mode="preview", collect=False, render=False)
+        plan = guard.load(self.plan_path)
+        plan["cards"][0]["id"] = "BraceExpand"
+        plan["sections"][0]["card_ids"] = ["BraceExpand"]
+        guard.save(self.plan_path, plan)
+        state = self.state()
+        quality.design(state, self.plan_path, "fixture-editor")
+        state["features"].append("no_decorative_braces")
+        with self.assertRaisesRegex(ValueError, "brace-expand"):
+            quality.design(state, self.plan_path, "fixture-editor")
+        with self.assertRaisesRegex(ValueError, "brace-expand"):
+            quality.reject_decorative_braces({"id":"title", "implementation":"effects/brace-expand/index.js"})
+        quality.reject_decorative_braces({"id":"code-sample", "text":"const a = { value: 2 }"})
+
     def test_cannot_decide_before_reading(self):
         path = self.root / "decisions.json"
         guard.save(path, [{"rule":"SCOPE","action":"先写一个足够长的行动但是没有读取资料","verification":"检查输出内容与文件但是仍然缺少阅读证据"}])
@@ -318,6 +352,109 @@ class GateTests(unittest.TestCase):
             guard.save(report,{"stage":"polish","checks":[{"id":"visual_and_protection","status":status,"note":"Creator says the entire composition looks good", "evidence":[str(evidence)]}],"artifacts":[]})
             self.call("exit","--stage","polish","--report",report,expected=1)
         self.assertEqual(self.state()["stages"]["polish"]["status"],"in_progress")
+
+    def test_adaptive_motion_is_routed_only_for_visual_production(self):
+        self.state_file.unlink()
+        self.call("init", "--mode", "script", "--voice", "none", "--features", "adaptive_motion", expected=1)
+        self.call("init", "--mode", "edit", "--voice", "none")
+        self.call("revise", "--from-stage", "polish", "--adaptive-motion", "--reason", "当前用户要求", expected=1)
+        self.call("revise", "--from-stage", "motion_sound_plan", "--adaptive-motion", "--reason", "当前用户要求")
+        for stage in ("motion_sound_plan", "review"):
+            packets = self.call("plan", "--stage", stage)["packets"]
+            self.assertIn(guard.ROOT / "references" / "adaptive-motion.md",
+                          [Path(p["path"]) for p in packets])
+
+    def test_adaptive_motion_plan_checks_both_channels_and_implemented_cards(self):
+        self.quality_fixture(mode="preview", collect=False, render=False)
+        self.call("revise", "--from-stage", "motion_sound_plan", "--adaptive-motion", "--reason", "当前用户要求")
+        self.fixture_reads("motion_sound_plan")
+        command = ("quality-plan", "--plan", self.plan_path, "--creator-id", "synthetic-creator")
+        self.assertIn("选型", self.call(*command, expected=1)["error"])
+        plan = guard.load(self.plan_path)
+        material = self.root / "approved-words.txt"
+        material.write_text("Synthetic content basis for the shot", encoding="utf-8")
+        plan["source_files"].append(str(material))
+        for i, section in enumerate(plan["sections"]):
+            section["adaptive_motion"] = {
+                "material_files": [str(material)],
+                "picture": {"choice": "use", "reason": "Show the original material in the assigned shot",
+                            "card_ids": [section["id"]], "start": i + 0.03, "end": i + 0.14},
+            }
+        guard.save(self.plan_path, plan)
+        self.assertIn("text", self.call(*command, expected=1)["error"])
+        for section in plan["sections"]:
+            section["adaptive_motion"]["text"] = {
+                "choice": "skip", "reason": "The existing material already contains the complete title",
+            }
+        choice = plan["sections"][0]["adaptive_motion"]
+        choice["picture"]["card_ids"] = ["unimplemented"]
+        guard.save(self.plan_path, plan)
+        self.assertIn("真实实现", self.call(*command, expected=1)["error"])
+        choice["picture"]["card_ids"] = ["one"]
+        choice["material_files"] = [str(self.engine)]
+        guard.save(self.plan_path, plan)
+        self.assertIn("素材文件", self.call(*command, expected=1)["error"])
+        choice["material_files"] = [str(material)]
+        guard.save(self.plan_path, plan)
+        self.call(*command)
+        native_frames = quality.expected_frames(plan, 30, 60)
+        adaptive_frames = quality.expected_frames(plan, 30, 60, adaptive=True)
+        self.assertIn(2, adaptive_frames)
+        self.assertNotIn(2, native_frames)
+
+        # Source-specific reasons can justify quiet reading in a complete preview.
+        plan["cards"] = []
+        for section in plan["sections"]:
+            section["motion"] = "static_reading"
+            section["quiet_reason"] = "The protected source has a long passage to read"
+            section.pop("card_ids")
+            section["adaptive_motion"]["picture"] = {
+                "choice": "skip", "reason": "Motion would interrupt reading the protected passage",
+            }
+        guard.save(self.plan_path, plan)
+        self.assertEqual(self.call(*command)["cards"], [])
+
+    @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "media tools unavailable")
+    def test_adaptive_motion_review_requires_both_decisions_on_current_frames(self):
+        self.quality_fixture(mode="preview", collect=False)
+        self.call("revise", "--from-stage", "motion_sound_plan", "--adaptive-motion", "--reason", "当前用户要求")
+        plan = guard.load(self.plan_path)
+        plan["source_files"].append(str(self.video))
+        for i, section in enumerate(plan["sections"]):
+            section["adaptive_motion"] = {
+                "material_files": [str(self.video)],
+                "picture": {"choice": "use", "reason": "Show the original material in the assigned shot",
+                            "card_ids": [section["id"]], "start": i + 0.03, "end": i + 0.14},
+                "text": {"choice": "skip", "reason": "No editorial text in the supplied source"},
+            }
+        plan["sections"][0]["adaptive_motion"]["text"] = {
+            "choice": "use", "reason": "The opener uses the same card for the on-screen headline",
+            "card_ids": ["one"], "start": 0.06, "end": 0.15,
+        }
+        guard.save(self.plan_path, plan)
+        self.fixture_reads("motion_sound_plan")
+        self.call("quality-plan", "--plan", self.plan_path, "--creator-id", "synthetic-creator")
+        self.call("quality-evidence", "--video", self.video, "--out", self.root / "motion-evidence")
+        report = self.review_fixture()
+        self.assertIn("逐主段复核", self.register_review(report, expected=1)["error"])
+        report["adaptive_motion"] = []
+        for i, section in enumerate(plan["sections"]):
+            for channel in quality.MOTION_CHANNELS:
+                choice = section["adaptive_motion"][channel]
+                frames = sorted(quality.motion_action_frames(choice, 30)) if choice["choice"] == "use" else [i * 30]
+                report["adaptive_motion"].append({
+                    "section_id": section["id"], "channel": channel, "result": "pass", "frames": frames,
+                    "observation": "Synthetic check of the stated source fit within the actual section",
+                })
+        headline = report["adaptive_motion"][1]
+        headline_frames = headline["frames"]
+        headline["frames"] = headline_frames[:1]
+        self.assertIn("首、中、末", self.register_review(report, expected=1)["error"])
+        headline["frames"] = headline_frames
+        report["adaptive_motion"][-1]["frames"] = [0]
+        self.register_review(report, expected=1)
+        report["adaptive_motion"][-1]["frames"] = [30]
+        self.register_review(report)
 
     @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "media tools unavailable")
     def test_selected_recipe_needs_all_current_chunks(self):

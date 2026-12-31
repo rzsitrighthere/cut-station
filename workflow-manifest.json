@@ -13,6 +13,13 @@
       "script",
       "delivery"
     ],
+    "tutorial_subtitles": [
+      "intake",
+      "inventory",
+      "script",
+      "srt",
+      "delivery"
+    ],
     "subtitles": [
       "intake",
       "srt",
@@ -365,6 +372,24 @@
     }
   },
   "features": {
+    "adaptive_motion": {
+      "stages": [
+        "motion_sound_plan",
+        "review"
+      ],
+      "docs": [
+        "references/adaptive-motion.md"
+      ]
+    },
+    "mg_visual_recipes": {
+      "stages": [
+        "motion_sound_plan",
+        "polish"
+      ],
+      "docs": [
+        "references/mg-visual-recipes.md"
+      ]
+    },
     "fonts": {
       "stages": [
         "polish"
@@ -398,6 +423,14 @@
       "docs": [
         "references/export-audio-reliability.md"
       ]
+    },
+    "three_openings": {
+      "stages": ["intake", "script", "voice_input", "jianying_voice", "audio_timing", "srt", "rough_edit", "motion_sound_plan", "polish", "review", "export", "delivery"],
+      "docs": ["references/three-openings.md"]
+    },
+    "no_decorative_braces": {
+      "stages": ["motion_sound_plan", "polish", "review"],
+      "docs": ["SKILL.md"]
     },
     "publishing": {
       "stages": [
@@ -446,6 +479,37 @@
       ],
       "docs": [
         "@shotcraft"
+      ]
+    },
+    "green_dashed_highlight": {
+      "stages": [
+        "motion_sound_plan",
+        "polish"
+      ],
+      "docs": [
+        "references/green-dashed-highlight.md",
+        "assets/effects/green-dashed-highlight.mjs"
+      ]
+    },
+    "marker_underline": {
+      "stages": [
+        "motion_sound_plan",
+        "polish"
+      ],
+      "docs": [
+        "references/marker-underline-title.md",
+        "references/fonts.md",
+        "assets/effects/marker-underline.mjs"
+      ]
+    },
+    "prompt_typing": {
+      "stages": [
+        "motion_sound_plan",
+        "polish"
+      ],
+      "docs": [
+        "references/prompt-typing-demo.md",
+        "assets/effects/prompt-typing.mjs"
       ]
     }
   },

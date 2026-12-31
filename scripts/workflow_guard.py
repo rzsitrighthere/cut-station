@@ -362,6 +362,8 @@ def main():
     p.add_argument("--receipt", required=True)
     p.add_argument("--end-marker", required=True)
     p.add_argument("--observation-ref", required=True)
+    p.add_argument("--also-state", type=Path, action="append", default=[],
+                   help="Also acknowledge this same current packet for a sibling in this three-opening project")
     p = sub.add_parser("protect")
     p.add_argument("--file", type=Path, required=True)
     p = sub.add_parser("lock-script")
@@ -371,6 +373,7 @@ def main():
     p = sub.add_parser("revise")
     p.add_argument("--from-stage", required=True)
     p.add_argument("--reason", required=True)
+    p.add_argument("--adaptive-motion", action="store_true")
     p = sub.add_parser("quality-plan")
     p.add_argument("--plan", type=Path, required=True)
     p.add_argument("--creator-id", required=True)
@@ -395,7 +398,8 @@ def main():
                 route = [s for s in route if s not in ("voice_input", "jianying_voice")]
             if args.voice == "none": route = [s for s in route if s != "audio_timing"]
             if args.subtitles == "none":
-                if args.mode == "subtitles": raise ValueError("subtitles 模式不能同时禁用字幕")
+                if args.mode in ("subtitles", "tutorial_subtitles"):
+                    raise ValueError(f"{args.mode} 模式不能同时禁用字幕")
                 route = [s for s in route if s != "srt"]
             skill_paths = {}
             for mapping in args.skill_path:
@@ -405,6 +409,8 @@ def main():
                 skill_paths[key] = str(resolve_skill(key, override=value))
             features = [x for x in args.features.split(",") if x]
             if any(f not in manifest["features"] for f in features): raise ValueError("未知条件资料特性")
+            if "adaptive_motion" in features and args.mode not in quality_gate.ADAPTIVE_MODES:
+                raise ValueError("素材驱动选型只用于 full / preview / edit 画面路线")
             state = {"schema_version": 3, "project": str(state_path.parent), "mode": args.mode, "voice": args.voice,
                      "enforcement": "cooperative_local_gate", "epoch": uuid.uuid4().hex,
                      "route": route, "features": features, "script_review_required": args.script_review_required,
@@ -416,6 +422,9 @@ def main():
             state = load(state_path)
             if state.get("schema_version") != 3: raise ValueError("旧台账不能沿用自报视觉通过；先保留原件，为当前授权范围建立v3状态并重核相关证据")
         cmd, output = args.command, None
+        if "three_openings" in state["features"] and cmd != "summary":
+            import three_openings
+            three_openings.project_for(state_path)
         if hasattr(args, "stage") and args.stage not in state["route"]: raise ValueError("阶段不在本轮范围")
         if cmd == "plan":
             output = {"stage": args.stage, "packets": [{k:v for k,v in p.items() if k != "content"} for p in packets(state,args.stage,manifest)],
@@ -435,6 +444,10 @@ def main():
             if len(records) != 1 or records[0]["end_marker"] != args.end_marker or records[0]["epoch"] != state["epoch"]:
                 raise ValueError("读取凭据失效或未取得完整尾标记")
             if not args.observation_ref.strip(): raise ValueError("缺少实际工具观察引用")
+            if args.also_state:
+                if "three_openings" not in state["features"] or records[0]["acknowledged"]:
+                    raise ValueError("仅同项目三开头台账可在首次确认时共用当前读取")
+                three_openings.ack_siblings(state_path, records[0], args.also_state, args.observation_ref, manifest)
             records[0].update(acknowledged=True, observation_ref=args.observation_ref, trust="agent_attested")
             event(state, "read_acknowledged", receipt=args.receipt, observation_ref=args.observation_ref, trust="agent_attested")
         elif cmd == "decide":
@@ -508,6 +521,12 @@ def main():
             output = {"status": "independently_reviewed", **receipt, "not_proven": ["user acceptance", "unobserved playback/listening", "unforgeable reviewer identity"]}
         elif cmd == "revise":
             index = state["route"].index(args.from_stage)
+            if args.adaptive_motion:
+                if (state["mode"] not in quality_gate.ADAPTIVE_MODES
+                        or index > state["route"].index("motion_sound_plan")):
+                    raise ValueError("启用素材驱动选型须从动效方案或之前的画面阶段修订")
+                if "adaptive_motion" not in state["features"]:
+                    state["features"].append("adaptive_motion")
             for stage in state["route"][index:]: state["stages"].pop(stage,None)
             if args.from_stage in ("intake", "inventory", "script", "rough_edit", "motion_sound_plan"):
                 state.pop("quality", None)

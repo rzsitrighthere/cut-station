@@ -1,12 +1,12 @@
 ---
 name: cut-station
-description: Create and edit source-grounded tutorials, product demos and other videos with a coding agent. Use for scripts, optional narration, measured subtitles, screen-recording edits, motion graphics, previews and verified exports. Supports partial edits and protects approved material.
+description: Create and edit source-grounded tutorials, product demos and other videos with a coding agent. Use for scripts, optional narration, measured subtitles, screen-recording edits, motion graphics, adaptive effects and typography (“使用适合的动效”), previews and verified exports. Supports partial edits and protects approved material.
 license: MIT
 metadata:
-  version: "0.1.0-rc.1"
+  version: "0.1.0-rc.2"
 ---
 
-# Xiaocaie Cut Station · 小菜蛾剪辑工坊
+# Cut-Station
 
 Turn real footage and a clear brief into an editable, reviewable video. This is an agent workflow with local helpers, not a bundled editor or a guarantee of identical output across models.
 
@@ -16,8 +16,13 @@ Turn real footage and a clear brief into an editable, reviewable video. This is 
 2. On installation or first use, read [installation](references/installation.md). Offer all four recommended skill projects, selected ones, or skip; reuse existing installations and a current explicit setup receipt. Never silently install, overwrite another skill or configure a paid service. Plain skills managers do not run this package's custom installer; offer explicit setup when appropriate.
 3. Before generating narration, explain: “Jianying text-to-speech is an optional desktop step. It prepares the complete script and exports a continuous audio track; a confirmed per-request character limit may require a few semantic chunks. It needs the installed app plus supported desktop access; voices/quotas depend on your account and version. You can provide audio, export manually, or skip narration.” Ask only if unresolved. A user who declined narration does not need another question; do not open the app, run TTS or request speech-service keys.
 4. Check [agent compatibility](references/agent-compatibility.md). Choose `jianying`, `existing` or `none` explicitly. Subtitles are independent: `--subtitles none` supports visual-only projects. No narration can still include approved music/SFX. Without real speech, caption timing is visual/provisional, never fabricated measured speech.
-5. Select only the needed [route](workflow-manifest.json): script / subtitles / voice_input / voice / full / preview / edit / font_only / export / asset_package. A preview request does not authorize full export or publication; skill maintenance does not authorize changing a video.
+5. Select only the needed [route](workflow-manifest.json): script / tutorial_subtitles / subtitles / voice_input / voice / full / preview / edit / font_only / export / asset_package. A preview request does not authorize full export or publication; skill maintenance does not authorize changing a video.
+   Use `tutorial_subtitles` when the recording is source material for a new tutorial or product walkthrough and the user asks you to write its captions. Use `subtitles` for captions tied to an existing cut or approved script. See [script and caption guidance](references/script-subtitles.md).
 6. Use `scripts/workflow_guard.py` with project-local state. Choose `engine_remotion` or `engine_hyperframes` before writing engine code; add `source_processing` and `shotcraft` only when actually used and installed. Resolve optional skills through host roots or `--skill-path KEY=PATH`. Declining recommendations leaves base writing/timing/validation available. Missing an engine limits only dependent rendering; explain the gap and continue independent work.
+
+## “使用适合的动效”
+
+制作、预览或修改视频画面时，用户说「使用适合的动效」「用合适的特效」「根据素材搭配动效」或作同义授权，按 [素材驱动的动效选型](references/adaptive-motion.md) 执行。新项目初始化带 `--features adaptive_motion` 并保留本期用到的其他特性；已有项目用 `revise --from-stage motion_sound_plan --adaptive-motion --reason …`，按本次修改范围重核。以实际素材为依据，逐主段分别评估镜头/转场和文字，对合适项调用已选组件并在工程中落实。两类都要判断；留静、直切或文字保持现状时写明该段具体依据，遵守用户明确的效果和保护约束。质量方案、当前画面取证和独立审查缺一项即不能通过相应阶段。
 
 ## Production invariants
 
@@ -30,6 +35,23 @@ Turn real footage and a clear brief into an editable, reviewable video. This is 
 - Display captions follow semantic units, normally at most two short sentences. Use [caption guidance](references/script-subtitles.md) for the current language. These display constraints do not split narration input.
 - Read selected shot cards, exact implementations and sound attribution. Choose one main timeline. Optional skills do not justify extra ASR, duplicate pipelines or motion in protected reading sections.
 - Use coherent hierarchy, typography, material and purposeful motion. Actually load fonts and check readability. Neon is an optional shared preset; current art direction takes precedence.
+- For requested UI emphasis, use [动态虚线高亮框 / green-dashed-highlight](references/green-dashed-highlight.md), including “绿色动态虚线高亮框”, “自定义颜色虚线框” and “透明绿底虚线框”. Border/fill colors and their opacities can be set independently. Read its guide and reuse the frame-driven implementation.
+- For “双端互通同款字体”, “站酷庆科黄油体” or “荧光笔下划线标题”, read [marker titles](references/marker-underline-title.md) and [fonts](references/fonts.md). The bundled font can be reused with other text, independently of the underline.
+- For “提示词输入演示” or “对话框打字效果”, read [prompt typing](references/prompt-typing-demo.md). Preserve the supplied prompt, show typing/cursor and a full-text reading hold using deterministic timeline timing.
+- For named MG effects or matching visual descriptions, read [MG components and presets](references/mg-visual-recipes.md). Use the bundled frame-driven component for the matching shot. An explicit effect or preset takes priority. For an unnamed effect, infer the shot's motion from the requested visual behavior and use the matching component if it fits. The “暖白纸卡” and “暗场展台” presets may also be used by themselves. With the workflow guard select `mg_visual_recipes` when using the library.
+- Copy-ready invocation examples for these presets are in [effect prompts](references/effect-prompts.md).
+
+## 三开头模式（仅明确启用）
+
+默认沿用原单片流程。仅当用户对本期制作明确下令「使用三开头模式」「采用三开头模式」等，才加载[三开头模式](references/three-openings.md)，按当前授权阶段执行。仅提到三版、三个开头、A/B/C 稿、示例、询问、否定或维护技能均不启用，禁止从历史项目或文件存在推断。未启用时不加载该规范、不创建索引、不增加配音或导出。
+
+三开头模式下，**从视频开始到公共正文之前的全部内容都属于开头**。A/B/C 分别写完整，时长不限、无需等长。每版前 3 秒必须用具体痛点吸引观众，随后在开头内展示产品如何解决这个痛点，再接同一份正文。3 秒只用于检查痛点是否及时讲清。
+
+同一期明确启用后，「进入视频剪辑阶段」「只改 B」可接续该项目，无须反复声明。配音交付后按用户要求停下。切回单片立即停止分支操作，新项目始终重新判断。保留整段朗读、实测字幕、独立审查与导出要求。
+
+## 禁用装饰花括号（按用户偏好启用）
+
+当用户或本地项目明确要求禁用装饰花括号时，在本次工作流加入 `no_decorative_braces`。选镜头、套用模板、复用旧工程时剔除 `brace-expand` / `BraceExpand`。标题、字卡、字幕、标志两侧不添加成对装饰花括号，也不改用方括号、换色或重绘同形装饰。保留文字，可用无符号入场。审查起笔、展开、落定，发现残留就返修。只约束后加的装饰，保留原始素材、代码、公式和正文中的有意义标点。程序按卡片标识和路径检查已知效果，其他变体需实际看画面。
 
 ## Stage references
 

@@ -1,6 +1,11 @@
+# 0.1.0-rc.2 — adaptive motion and titles
+
+- “使用适合的动效” routes visual production into a source-bound picture and typography decision for every major section. The quality gate checks implemented cards, samples the chosen action windows, and requires independent review of both choices.
+- Reusable Remotion modules implement a level screenshot wall with a foreground sweep, a full-screen-first page gallery, and semantic and numbered titles. All media and text come from the current project.
+
 # Unreleased — evidence-bound reviews and reusable production recovery
 
-- The display name is now Xiaocaie Cut Station (小菜蛾剪辑工坊). The skill identifier remains `cut-station`.
+- The display name is now Cut-Station. The skill identifier remains `cut-station`.
 - Visual submission, current-render evidence and independent per-criterion/per-card/dynamic review replace creator-assigned visual success. Stale versions, open findings, missing implementation and a different delivery video are rejected.
 - Publish the complete user-requested text hook corpus with attribution, public/personal library selection and ellipsis-only filling. Original screenshots and project media are excluded.
 - Confirmed per-request text limits can produce a few semantic narration chunks, with source/evidence hashes, exact text reconstruction, bounded Unicode counts and protected output paths. Existing audio remains reusable.
@@ -11,7 +16,7 @@ These changes add helper/regression checks. They do not certify agent understand
 
 # 0.1.0-rc.1 — public release candidate
 
-Prepared on 2026-11-03. This release candidate used the name CutStation, with skill identifier cut-station and subtitle AI video editing skill. The name is not a claim of an exclusive or cleared brand.
+Prepared on 2026-11-03. This release candidate used the skill identifier `cut-station` and the subtitle “AI video editing skill”. The name is not a claim of an exclusive or cleared brand.
 
 ## Included changes
 
