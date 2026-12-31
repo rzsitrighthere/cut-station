@@ -34,7 +34,7 @@ function MgLayer({sourceKey, id, preset, duration, content = empty, style = empt
   );
 
   const [handle] = useState(() =>
-    sourceKey === '[null,[]]' ? null : delayRender('CutStation MG image sources'));
+    sourceKey === '[null,[]]' ? null : delayRender('Cut-Station MG image sources'));
   const pending = useRef(handle);
   const [media, setMedia] = useState(handle === null ? empty : null);
 
